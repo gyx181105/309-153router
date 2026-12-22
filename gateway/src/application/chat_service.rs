@@ -699,14 +699,6 @@ pub(crate) async fn call_with_fallback(
     route: &RouteInfo,
     stream: bool,
 ) -> AppResult<(reqwest::Response, String, ProviderType)> {
-    let api_key = state
-        .config
-        .api_key_for(&route.provider)
-        .or_else(|| {
-            if route.provider == ProviderType::Ollama { Some("") } else { None }
-        })
-        .ok_or_else(|| AppError::Internal(format!("{:?} API key not configured", route.provider)))?;
-
     // 当 DB 里的 provider_url 为空时，退回到 AppConfig 配置的默认地址
     let effective_url = if route.provider_url.is_empty() {
         state.config.base_url_for(&route.provider)
@@ -714,40 +706,59 @@ pub(crate) async fn call_with_fallback(
         &route.provider_url
     };
 
-    let provider = build_provider(&route.provider, api_key, effective_url);
-
     // 将虚拟模型名（eco/auto 等）替换为实际路由目标模型名，再发往上游
     let mut upstream_req = request.clone();
     upstream_req.model = route.model.clone();
 
-    let result = provider.call(&state.http_client, &upstream_req, stream).await;
-
-    let needs_fallback = match &result {
-        Ok(resp) if resp.status().is_success() => {
-            return result.map(|r| (r, route.model.clone(), route.provider.clone()));
+    let result = match provider_api_key(state, &route.provider) {
+        Some(api_key) => {
+            let provider = build_provider(&route.provider, api_key, effective_url);
+            Some(provider.call(&state.http_client, &upstream_req, stream).await)
         }
-        _ => has_fallback(route),
+        None => None,
     };
 
-    if needs_fallback {
-        let fb_model   = route.fallback_model.as_deref().unwrap();
-        let fb_url     = route.fallback_provider_url.as_deref().unwrap();
-        let fb_ptype   = route.fallback_provider.as_ref().unwrap();
-        let fb_api_key = state
-            .config
-            .api_key_for(fb_ptype)
-            .or_else(|| if *fb_ptype == ProviderType::Ollama { Some("") } else { None })
-            .ok_or_else(|| AppError::Internal(format!("{fb_ptype:?} fallback API key not configured")))?;
-
-        warn!(primary = %route.model, fallback = %fb_model, "retrying with fallback");
-        let mut fb_req = request.clone();
-        fb_req.model = fb_model.to_string();
-        let fb_resp = build_provider(fb_ptype, fb_api_key, fb_url)
-            .call(&state.http_client, &fb_req, stream).await?;
-        Ok((fb_resp, fb_model.to_string(), fb_ptype.clone()))
-    } else {
-        result.map(|r| (r, route.model.clone(), route.provider.clone()))
+    match result {
+        Some(Ok(resp)) if resp.status().is_success() => {
+            Ok((resp, route.model.clone(), route.provider.clone()))
+        }
+        other if has_fallback(route) => {
+            if other.is_none() {
+                warn!(primary = %route.model, "primary API key missing, retrying with fallback");
+            }
+            retry_fallback(state, request, route, stream).await
+        }
+        Some(other) => other.map(|r| (r, route.model.clone(), route.provider.clone())),
+        None => Err(AppError::Internal(format!("{:?} API key not configured", route.provider))),
     }
+}
+
+fn provider_api_key<'a>(state: &'a RouterState, provider: &ProviderType) -> Option<&'a str> {
+    state
+        .config
+        .api_key_for(provider)
+        .filter(|k| !k.is_empty() || *provider == ProviderType::Ollama)
+        .or_else(|| if *provider == ProviderType::Ollama { Some("") } else { None })
+}
+
+async fn retry_fallback(
+    state: &RouterState,
+    request: &ChatCompletionRequest,
+    route: &RouteInfo,
+    stream: bool,
+) -> AppResult<(reqwest::Response, String, ProviderType)> {
+    let fb_model   = route.fallback_model.as_deref().unwrap();
+    let fb_url     = route.fallback_provider_url.as_deref().unwrap();
+    let fb_ptype   = route.fallback_provider.as_ref().unwrap();
+    let fb_api_key = provider_api_key(state, fb_ptype)
+        .ok_or_else(|| AppError::Internal(format!("{fb_ptype:?} fallback API key not configured")))?;
+
+    warn!(primary = %route.model, fallback = %fb_model, "retrying with fallback");
+    let mut fb_req = request.clone();
+    fb_req.model = fb_model.to_string();
+    let fb_resp = build_provider(fb_ptype, fb_api_key, fb_url)
+        .call(&state.http_client, &fb_req, stream).await?;
+    Ok((fb_resp, fb_model.to_string(), fb_ptype.clone()))
 }
 
 fn has_fallback(route: &RouteInfo) -> bool {

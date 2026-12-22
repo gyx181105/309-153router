@@ -84,6 +84,7 @@ fn parse_provider(s: &str) -> Option<ProviderType> {
         "anthropic"  => Some(ProviderType::Anthropic),
         "google"    => Some(ProviderType::Google),
         "together"  => Some(ProviderType::Together),
+        "deepseek"  => Some(ProviderType::DeepSeek),
         "ollama"    => Some(ProviderType::Ollama),
         _           => None,
     }

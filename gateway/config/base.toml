@@ -47,6 +47,10 @@ base_url = "https://generativelanguage.googleapis.com/v1beta"
 [providers.together]
 base_url = "https://api.together.xyz/v1"
 
+[providers.deepseek]
+# 官方 OpenAI 兼容地址，不要加 /v1（chat 路径为 /chat/completions）
+base_url = "https://api.deepseek.com"
+
 [providers.ollama]
 base_url = "http://113.250.13.252:11434/v1"
 

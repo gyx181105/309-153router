@@ -13,6 +13,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "seed:superadmin": "tsx prisma/seed-superadmin.ts",
+    "seed:stats-demo": "tsx prisma/seed-stats-demo.ts",
+    "seed:deepseek": "tsx prisma/seed-deepseek.ts",
     "news:generate": "tsx scripts/generate-article.ts",
     "news:generate:daily": "tsx scripts/generate-article.ts --auto"
   },

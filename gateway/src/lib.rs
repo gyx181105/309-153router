@@ -16,7 +16,7 @@
 //! metrics/       指标与计量（compute_cost，BigDecimal 精度）
 //! middleware/    HTTP 工具（extract_bearer、sha256_hex）
 //! protocol/      对外 API 协议结构（OpenAI 兼容格式）
-//! providers/     AI Provider 适配层（OpenAI / Anthropic / Google / Together / Ollama）
+//! providers/     AI Provider 适配层（OpenAI / Anthropic / Google / Together / DeepSeek / Ollama）
 //! proxy/         SSE / stream 代理层（AccountingStream 透传 + usage 截取）
 //! router/        模型路由策略
 //!   ├─ model_router.rs  ProviderType、RouteInfo、ModelRouter

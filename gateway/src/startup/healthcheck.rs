@@ -96,6 +96,10 @@ pub async fn check_upstreams(config: Arc<AppConfig>) -> Vec<UpstreamResult> {
             &format!("{}/models", p.together_base_url.trim_end_matches('/')),
             p.together_api_key.as_deref(),
         )),
+        ("DeepSeek",  CheckAuth::bearer(
+            &format!("{}/models", p.deepseek_base_url.trim_end_matches('/')),
+            p.deepseek_api_key.as_deref(),
+        )),
         ("Ollama",    CheckAuth::no_auth(
             &format!("{}/models", p.ollama_base_url.trim_end_matches('/')),
         )),
@@ -126,7 +130,7 @@ pub async fn check_upstreams(config: Arc<AppConfig>) -> Vec<UpstreamResult> {
 }
 
 /// 对当前配置的各 Provider 做一次联通探测并返回状态与响应时间。
-/// provider 字段为小写（openai / anthropic / google / together / ollama），便于与 model_router 结果对应。
+/// provider 字段为小写（openai / anthropic / google / together / deepseek / ollama），便于与 model_router 结果对应。
 pub async fn probe_all_providers_for_api(config: std::sync::Arc<AppConfig>) -> Vec<ProviderProbeResult> {
     const TIMEOUT_SECS: u64 = 6;
     let client = build_probe_client(TIMEOUT_SECS);
@@ -158,6 +162,13 @@ pub async fn probe_all_providers_for_api(config: std::sync::Arc<AppConfig>) -> V
             CheckAuth::bearer(
                 &format!("{}/models", p.together_base_url.trim_end_matches('/')),
                 p.together_api_key.as_deref(),
+            ),
+        ),
+        (
+            "deepseek",
+            CheckAuth::bearer(
+                &format!("{}/models", p.deepseek_base_url.trim_end_matches('/')),
+                p.deepseek_api_key.as_deref(),
             ),
         ),
         (
@@ -198,7 +209,11 @@ struct CheckAuth {
 
 impl CheckAuth {
     fn bearer(url: &str, key: Option<&str>) -> Self {
-        Self { url: url.to_string(), api_key: key.map(String::from), kind: AuthKind::Bearer }
+        Self {
+            url: url.to_string(),
+            api_key: key.filter(|s| !s.is_empty()).map(String::from),
+            kind: AuthKind::Bearer,
+        }
     }
     fn anthropic(url: &str, key: Option<&str>) -> Self {
         Self { url: url.to_string(), api_key: key.map(String::from), kind: AuthKind::AnthropicKey }

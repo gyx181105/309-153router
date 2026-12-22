@@ -19,6 +19,7 @@ use crate::{
 };
 
 pub mod anthropic;
+pub mod deepseek;
 pub mod google;
 pub mod ollama;
 pub mod openai;
@@ -59,6 +60,9 @@ pub fn build_provider(
         }
         ProviderType::Together => {
             Box::new(together::TogetherProvider::new(api_key, provider_url))
+        }
+        ProviderType::DeepSeek => {
+            Box::new(deepseek::DeepSeekProvider::new(api_key, provider_url))
         }
         ProviderType::Ollama => {
             Box::new(ollama::OllamaProvider::new(api_key, provider_url))

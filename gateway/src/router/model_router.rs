@@ -18,6 +18,7 @@ pub enum ProviderType {
     Anthropic,
     Google,
     Together,
+    DeepSeek,
     Ollama,
     Unknown,
 }
@@ -29,6 +30,7 @@ impl ProviderType {
             ProviderType::Anthropic => "anthropic",
             ProviderType::Google => "google",
             ProviderType::Together => "together",
+            ProviderType::DeepSeek => "deepseek",
             ProviderType::Ollama => "ollama",
             ProviderType::Unknown => "unknown",
         }

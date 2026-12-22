@@ -13,6 +13,7 @@
 //! | `OPENAI_API_KEY` | providers | OpenAI 平台 Key |
 //! | `ANTHROPIC_API_KEY` | providers | Anthropic 平台 Key |
 //! | `GOOGLE_API_KEY` | providers | Google 平台 Key |
+//! | `DEEPSEEK_API_KEY` | providers | DeepSeek 平台 Key |
 //! | `OPENAI_BASE_URL` | providers | 覆盖 OpenAI Base URL（兼容接口）|
 //! | `PROVIDER_TIMEOUT_SECS` | providers | 上游请求超时（默认 120）|
 //! | `PROVIDER_POOL_MAX_IDLE` | providers | 连接池大小（默认 20）|
@@ -151,6 +152,7 @@ impl AppConfig {
             ProviderType::Anthropic => self.providers.anthropic_api_key.as_deref(),
             ProviderType::Google    => self.providers.google_api_key.as_deref(),
             ProviderType::Together => self.providers.together_api_key.as_deref(),
+            ProviderType::DeepSeek => self.providers.deepseek_api_key.as_deref(),
             ProviderType::Ollama => self.providers.ollama_api_key.as_deref(),
         }
     }
@@ -163,6 +165,7 @@ impl AppConfig {
             ProviderType::Anthropic => &self.providers.anthropic_base_url,
             ProviderType::Google    => &self.providers.google_base_url,
             ProviderType::Together => &self.providers.together_base_url,
+            ProviderType::DeepSeek => &self.providers.deepseek_base_url,
             ProviderType::Ollama => &self.providers.ollama_base_url,
         }
     }
@@ -177,6 +180,7 @@ impl AppConfig {
             format!("  anthropic {}  key={}", p.anthropic_base_url, key(&p.anthropic_api_key)),
             format!("  google    {}  key={}", p.google_base_url, key(&p.google_api_key)),
             format!("  together  {}  key={}", p.together_base_url, key(&p.together_api_key)),
+            format!("  deepseek  {}  key={}", p.deepseek_base_url, key(&p.deepseek_api_key)),
             format!("  ollama    {}  key={}", p.ollama_base_url, key(&p.ollama_api_key)),
         ];
         lines

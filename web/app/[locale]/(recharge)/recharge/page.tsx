@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { DashboardLayout } from "../../(dashboard)/components/dashboard-layout"
@@ -11,7 +11,7 @@ import { StripeChargePending } from "../components/stripe-charge-pending"
 import { useI18n } from "@/lib/i18n-context"
 import type { CreateRechargeOrderResult } from "../domain/recharge.types"
 
-export default function RechargePage() {
+function RechargePageContent() {
   const { t, locale } = useI18n()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -89,5 +89,19 @@ export default function RechargePage() {
         </div>
       </DashboardLayout>
     </AuthGuard>
+  )
+}
+
+export default function RechargePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        </div>
+      }
+    >
+      <RechargePageContent />
+    </Suspense>
   )
 }

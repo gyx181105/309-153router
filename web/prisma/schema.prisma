@@ -65,7 +65,7 @@ model ApiKey {
 
 model Provider {
   id            Int            @id @default(autoincrement())
-  /// 供应商代码（openai / anthropic / google / together / ollama）
+  /// 供应商代码（openai / anthropic / google / together / deepseek / ollama）
   code          String         @unique @db.VarChar(32)
   /// 显示名称
   name          String?        @db.VarChar(128)

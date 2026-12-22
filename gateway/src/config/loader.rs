@@ -65,6 +65,7 @@ pub struct ProvidersToml {
     #[serde(default)] pub anthropic: ProviderEndpoint,
     #[serde(default)] pub google:    ProviderEndpoint,
     #[serde(default)] pub together:  ProviderEndpoint,
+    #[serde(default)] pub deepseek:  ProviderEndpoint,
     #[serde(default)] pub ollama:    ProviderEndpoint,
 }
 fn default_prov_timeout() -> u64   { 120 }
@@ -170,5 +171,6 @@ fn merge_providers(base: &mut ProvidersToml, o: &ProvidersToml) {
     if !o.anthropic.base_url.is_empty() { base.anthropic.base_url = o.anthropic.base_url.clone(); }
     if !o.google.base_url.is_empty()    { base.google.base_url    = o.google.base_url.clone(); }
     if !o.together.base_url.is_empty()  { base.together.base_url  = o.together.base_url.clone(); }
+    if !o.deepseek.base_url.is_empty()  { base.deepseek.base_url  = o.deepseek.base_url.clone(); }
     if !o.ollama.base_url.is_empty()    { base.ollama.base_url    = o.ollama.base_url.clone(); }
 }

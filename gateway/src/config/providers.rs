@@ -28,6 +28,10 @@ pub struct ProviderConfig {
     pub together_api_key:  Option<String>,
     pub together_base_url: String,
 
+    // ── DeepSeek（OpenAI 兼容）───────────────────────────────────────────────
+    pub deepseek_api_key:  Option<String>,
+    pub deepseek_base_url: String,
+
     // ── Ollama（OpenAI 兼容，本地通常无需 Key）────────────────────────────────
     pub ollama_api_key:  Option<String>,
     pub ollama_base_url: String,
@@ -76,6 +80,10 @@ impl ProviderConfig {
             toml.map(|t| t.together.base_url.as_str()).filter(|s| !s.is_empty())
                 .unwrap_or("https://api.together.xyz/v1").into()
         });
+        let deepseek_base = std::env::var("DEEPSEEK_BASE_URL").unwrap_or_else(|_| {
+            toml.map(|t| t.deepseek.base_url.as_str()).filter(|s| !s.is_empty())
+                .unwrap_or("https://api.deepseek.com").into()
+        });
         let ollama_base = std::env::var("OLLAMA_BASE_URL").unwrap_or_else(|_| {
             toml.map(|t| t.ollama.base_url.as_str()).filter(|s| !s.is_empty())
                 .unwrap_or("http://localhost:11434/v1").into()
@@ -97,6 +105,8 @@ impl ProviderConfig {
             google_base_url:  google_base,
             together_api_key: std::env::var("TOGETHER_API_KEY").ok(),
             together_base_url: together_base,
+            deepseek_api_key: std::env::var("DEEPSEEK_API_KEY").ok().filter(|s| !s.trim().is_empty()),
+            deepseek_base_url: deepseek_base,
             ollama_api_key: std::env::var("OLLAMA_API_KEY").ok(),
             ollama_base_url: ollama_base,
             timeout_secs:  timeout,
