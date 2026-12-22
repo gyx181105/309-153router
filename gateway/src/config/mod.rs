@@ -59,10 +59,24 @@ fn mask_proxy_url(url: &str) -> String {
     "***".to_string()
 }
 
+/// 这些目标不走 `PROXY_URL`：本机/内网，以及国内可直连的 DeepSeek。
+/// GPU 上的 gost 代理能转发 OpenAI，但和 api.deepseek.com 做 TLS 会握手失败。
+fn bypass_http_proxy(host: &str) -> bool {
+    host == "localhost"
+        || host == "127.0.0.1"
+        || host == "0.0.0.0"
+        || host == "::1"
+        || host.starts_with("192.168.")
+        || host.starts_with("10.")
+        || host == "deepseek.com"
+        || host.ends_with(".deepseek.com")
+}
+
 /// 从环境变量 `PROXY_ENABLED` / `PROXY_URL` 读取代理配置。
 ///
 /// - `PROXY_ENABLED=true` + `PROXY_URL=http://...` → 返回 `Some(Proxy)`
 /// - 本地地址（localhost / 127.0.0.1 / 0.0.0.0 / ::1）自动排除，不走代理
+/// - `*.deepseek.com` 直连，不走代理
 /// - 其余情况返回 `None`
 pub fn proxy_from_env() -> Option<reqwest::Proxy> {
     let enabled = std::env::var("PROXY_ENABLED")
@@ -81,16 +95,10 @@ pub fn proxy_from_env() -> Option<reqwest::Proxy> {
     };
 
     // Proxy::custom 允许按请求目标地址决定是否走代理
-    // 本地服务（Ollama 等）不走代理，外部 Provider（OpenAI / Anthropic 等）走代理
+    // 本地服务（Ollama 等）和 DeepSeek 不走代理，OpenAI / Anthropic / Google 等走代理
     let proxy = reqwest::Proxy::custom(move |req_url| {
         let host = req_url.host_str().unwrap_or("");
-        if host == "localhost"
-            || host == "127.0.0.1"
-            || host == "0.0.0.0"
-            || host == "::1"
-            || host.starts_with("192.168.")
-            || host.starts_with("10.")
-        {
+        if bypass_http_proxy(host) {
             None
         } else {
             Some(url.clone())
@@ -103,7 +111,7 @@ pub fn proxy_from_env() -> Option<reqwest::Proxy> {
 
 /// 为 reqwest 客户端应用代理策略，**仅**受 `PROXY_ENABLED` / `PROXY_URL` 控制。
 ///
-/// - `PROXY_ENABLED=true` 且配置了 `PROXY_URL` → 使用自定义代理（内网/本机地址自动直连）
+/// - `PROXY_ENABLED=true` 且配置了 `PROXY_URL` → 使用自定义代理（内网/本机/DeepSeek 自动直连）
 /// - 否则 → `no_proxy()`，**同时禁用** Windows 系统代理与 `HTTP_PROXY` 等环境变量代理
 ///
 /// 避免「未开 `PROXY_ENABLED` 却仍走系统代理」导致本机 `127.0.0.1` 自检返回 502。
